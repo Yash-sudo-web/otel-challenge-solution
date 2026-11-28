@@ -33,6 +33,7 @@ def database_url() -> str:
 def apply_schema(cur) -> None:
     cur.execute((DB_DIR / "schema.sql").read_text())
     cur.execute((DB_DIR / "migrations.sql").read_text())
+    cur.execute((DB_DIR / "views.sql").read_text())
 
 
 def insert_rows(cur, table: str, rows: list[dict], columns: list[str]) -> None:
