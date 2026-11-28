@@ -1,3 +1,7 @@
 playwright>=1.47
 psycopg[binary]>=3.2
 pytest>=8
+deepagents==0.7.42
+langchain-anthropic>=1.7
+langgraph-checkpoint-postgres>=3.2
+pyyaml>=6

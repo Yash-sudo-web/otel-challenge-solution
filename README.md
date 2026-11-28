@@ -34,3 +34,16 @@ Step-by-step notes: [docs/PHASE1_WALKTHROUGH.md](docs/PHASE1_WALKTHROUGH.md).
 | `tools/rm_tools.py` | `get_otb_summary`, `get_segment_mix`, `get_pickup_delta`, `get_as_of_otb`, `get_block_vs_transient_mix` (views only, typed args, grain in every docstring) |
 | `tools/METRIC_DEFINITIONS.md` | Rows vs reservations vs room nights, OTB filters, pickup window, effective macro group |
 | `tests/test_tools.py` | 14 tests covering the brief's tool scenarios 1-6 and 8-12 |
+
+## Phase 3: skills and agent
+
+| File | Role |
+|---|---|
+| `skills/` | `CHALLENGE_SKILL.md` (pack otel-rm-v2) + 8 skills, 6 with numeric thresholds and actions |
+| `agent/tools.py` | The 5 tools as LangChain tools (exact names, typed args, readable input errors) |
+| `agent/prompts.py` | Revenue-manager persona, data rules, memory rules, answer shape; mix-analyst prompt |
+| `agent/graph.py` | `create_deep_agent`: skills (read-only FS backend), mix-analyst subagent, write_todos, checkpointer + `/memories/` store, HITL on `get_as_of_otb` |
+| `tests/test_skills.py`, `tests/test_agent.py` | 22 + 10 tests, scripted fake model, no API calls |
+| `ARCHITECTURE.md` | One-page design, skill -> tool matrix |
+
+`python -m pytest -q` runs all 60 tests (ETL and tool tests need the loaded database).
