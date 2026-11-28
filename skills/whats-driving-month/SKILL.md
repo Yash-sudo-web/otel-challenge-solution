@@ -19,7 +19,7 @@ Do not call get_as_of_otb unless the GM asks about a past date.
 - The driver is the segment or account with the largest revenue share, and the biggest
   change vs STLY if STLY exists.
 - Rank risks: account concentration over 30% > OTA over 35% > block share over 40% >
-  cancellation rate over 15% > pace more than 10% behind STLY. Lead with the highest one that
+  cancellation rate over 25% > pace more than 10% behind STLY. Lead with the highest one that
   applies; mention at most three.
 - Recommend one primary action tied to the top risk, plus at most one secondary.
 

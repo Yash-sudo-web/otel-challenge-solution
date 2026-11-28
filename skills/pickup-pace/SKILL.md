@@ -13,7 +13,8 @@ description: Use for booking pace or pickup questions such as "what changed in t
 3. Report new reservations, new room nights, new total revenue and the top segments.
 
 ## Judgment
-- **Pickup share.** pickup room nights / month OTB room nights.
+- **Pickup share.** pickup room nights / month OTB room nights. The 20% and 5% triggers are
+  house rules: published pace guidance gives no numeric cut-offs (docs/THRESHOLDS.md).
   - Over 20% in 7 days for a month within 60 days: demand is accelerating. Recommend raising BAR
     by a step and closing the lowest discounted rates.
   - Under 5% in 7 days for a month within 30 days: the month is stalling. Recommend a short

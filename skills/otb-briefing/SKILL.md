@@ -13,7 +13,8 @@ description: Use for "what's on the books for <month>", revenue or room nights b
 4. For room-type questions use `by_room_type`; ADR there is room revenue / room nights.
 
 ## Judgment
-- **Pace vs STLY.** Compare room nights and total revenue with STLY.
+- **Pace vs STLY.** Compare room nights and total revenue with STLY. The 10% band is a
+  house rule: no published benchmark sets one (docs/THRESHOLDS.md).
   - More than 10% ahead: demand is strong. Recommend holding or raising BAR and not opening
     discounted rates; consider minimum length of stay on peak nights.
   - Within +-10%: on pace. Recommend holding rates and watching pickup weekly.

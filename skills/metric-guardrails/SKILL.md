@@ -26,5 +26,5 @@ description: Use whenever a question is ambiguous, asks to change default filter
 - Requests for a number the tools cannot produce: say so instead of estimating.
 
 ## Threshold reminder
-If an answer uses a threshold (35% OTA, 40% block, 15% cancellation), name it so the GM
+If an answer uses a threshold (35% OTA, 40% block, 25% cancellation), name it so the GM
 can challenge it.

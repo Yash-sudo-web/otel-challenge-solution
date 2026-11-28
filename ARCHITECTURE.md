@@ -38,7 +38,7 @@ No tool takes SQL; inputs are validated (YYYY-MM, macro-group enum, ISO dates) a
 | pickup-pace | get_pickup_delta, get_otb_summary | Y: pickup >20% / <5% of month OTB, one segment >50% |
 | segment-mix-ota-dependency | get_segment_mix | Y: OTA share_of_revenue >35% (25-35% watch) |
 | group-block-concentration | get_block_vs_transient_mix | Y: block share >40%, top-3 named accounts >30% |
-| cancellation-risk | get_otb_summary x2 | Y: cancellation rate >15% / >25% |
+| cancellation-risk | get_otb_summary x2 | Y: cancellation rate >25% / >40% (sourced: docs/THRESHOLDS.md) |
 | point-in-time-otb | get_as_of_otb (HITL), get_otb_summary | Y: pickup since snapshot <10% / >30% |
 | metric-guardrails | all five | guardrail: grain, dates, cancelled/provisional, no SQL |
 | whats-driving-month | all five, mix via subagent | Y: risk ranking, one primary action |
