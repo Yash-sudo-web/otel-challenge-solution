@@ -6,7 +6,7 @@ Brief: https://github.com/otel-ai/otel-build-challenge (cloned next to this fold
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt && playwright install chromium
+pip install -r requirements-dev.txt && playwright install chromium
 docker compose up -d        # local Postgres; or set DATABASE_URL to a hosted DB (UTF8)
 python -m etl.run_etl       # scrape -> transform -> load -> reconcile with /verify -> proofs
 python -m pytest -q         # ETL tests
@@ -46,4 +46,28 @@ Step-by-step notes: [docs/PHASE1_WALKTHROUGH.md](docs/PHASE1_WALKTHROUGH.md).
 | `tests/test_skills.py`, `tests/test_agent.py` | 22 + 10 tests, scripted fake model, no API calls |
 | `ARCHITECTURE.md` | One-page design, skill -> tool matrix |
 
-`python -m pytest -q` runs all 60 tests (ETL and tool tests need the loaded database).
+`tests/test_agent.py` also checks that today's date and the data coverage are added to the prompt (11 agent tests).
+
+## Phase 4: web app and deploy
+
+| File | Role |
+|---|---|
+| `server/app.py` | FastAPI: `/` chat page, `POST /api/chat` and `POST /api/resume` (Server-Sent Events), `GET /health`; HTTP basic auth on everything but `/health` |
+| `server/events.py` | Turns the LangGraph stream into UI events and labels every call: tool, skill (read of `/skills/<name>/SKILL.md`), subagent (`task`), plan (`write_todos`), memory |
+| `server/health.py` | Live fingerprint using the brief's `compute_load_fingerprint.py` functions, plus `matches_load_proof` against `etl/LOAD_PROOF.json` |
+| `server/persistence.py` | Postgres checkpointer (threads, approve/reject pauses) and Postgres store (`/memories/`) when `DATABASE_URL` is set |
+| `server/static/index.html` | Plain chat page: streamed answer, live step list, Approve/Reject card |
+| `agent/context.py` | Adds today's date and the stay months on the books to the system prompt on every model call |
+| `api/index.py`, `vercel.json` | Vercel entry point and routing |
+| `tests/test_server.py` | 9 tests: auth, health, SSE stream, approve/reject over HTTP, input validation |
+
+Run locally:
+
+```bash
+cp .env.example .env    # fill in OPENROUTER_API_KEY
+set -a; source .env; set +a
+AUTH_DISABLED=1 uvicorn server.app:app --reload    # http://localhost:8000
+python -m pytest -q                                # all 70 tests, no LLM calls
+```
+
+The model goes through OpenRouter (`MODEL`, default `anthropic/claude-sonnet-5.5`). Deploy steps: [docs/DEPLOY.md](docs/DEPLOY.md).

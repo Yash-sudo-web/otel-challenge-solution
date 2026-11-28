@@ -1,0 +1,7 @@
+.env
+.venv
+etl/raw
+tests
+docs
+__pycache__
+.pytest_cache

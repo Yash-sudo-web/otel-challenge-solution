@@ -136,3 +136,12 @@ def test_conversation_state_is_checkpointed():
 def test_guardrail_skill_covers_cancelled_provisional_instruction():
     text = (graph.SKILLS_DIR / "metric-guardrails" / "SKILL.md").read_text()
     assert "do not silently comply" in text.lower()
+
+
+# Today's date and data coverage are appended to the system prompt on every model call
+def test_system_prompt_carries_today_and_data_coverage():
+    _, model, _, _, _ = run([AIMessage("ok")], "hi")
+    content = model.seen[0][0].content
+    system = content if isinstance(content, str) else "".join(b.get("text", "") for b in content)
+    assert "Today is" in system and "Stay months with on-the-books business" in system
+    assert "otb-briefing" in system  # Deep Agents' skill list is still there (appended, not replaced)

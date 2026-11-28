@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Revenue Manager</title>
+<style>
+:root{--bg:#f7f7f5;--panel:#fff;--ink:#1d1d1b;--muted:#6b6b66;--line:#e3e2dd;--accent:#1f5f8b;--user:#e8f0f6;
+--tool:#1f5f8b;--skill:#7a4d00;--subagent:#5b3e96;--plan:#2f6b3a;--memory:#8a2f5a;--file:#6b6b66;--warn:#fff4dc;--err:#b3261e}
+@media (prefers-color-scheme:dark){:root{--bg:#161615;--panel:#1f1f1d;--ink:#ecebe6;--muted:#a3a29c;--line:#34332f;--accent:#7fb6dd;--user:#22303a;
+--tool:#7fb6dd;--skill:#e0b25c;--subagent:#b49be6;--plan:#86c792;--memory:#e08ab3;--file:#a3a29c;--warn:#3a3220}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{position:sticky;top:0;background:var(--panel);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;gap:12px;align-items:center;z-index:2}
+header h1{font-size:16px;margin:0;flex:1}
+header small{color:var(--muted);font-weight:400}
+button{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:6px 12px;cursor:pointer}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button:disabled{opacity:.5;cursor:default}
+main{max-width:860px;margin:0 auto;padding:16px 16px 140px}
+.msg{margin:14px 0}
+.user .bubble{background:var(--user);border-radius:12px;padding:10px 14px;display:inline-block;max-width:100%}
+.user{text-align:right}
+.agent .bubble{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+.steps{margin:0 0 10px;padding:0;list-style:none;font-size:13px}
+.steps li{border-left:3px solid var(--line);padding:3px 8px;margin:3px 0}
+.steps li.sub{margin-left:18px}
+.steps summary{cursor:pointer;list-style:none}
+.steps summary::-webkit-details-marker{display:none}
+.tag{display:inline-block;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-right:6px}
+.k-tool{border-color:var(--tool)!important}.k-tool .tag{color:var(--tool)}
+.k-skill{border-color:var(--skill)!important}.k-skill .tag{color:var(--skill)}
+.k-subagent{border-color:var(--subagent)!important}.k-subagent .tag{color:var(--subagent)}
+.k-plan{border-color:var(--plan)!important}.k-plan .tag{color:var(--plan)}
+.k-memory{border-color:var(--memory)!important}.k-memory .tag{color:var(--memory)}
+.k-file{border-color:var(--file)!important}.k-file .tag{color:var(--file)}
+.state{color:var(--muted);font-size:12px;margin-left:4px}
+pre{white-space:pre-wrap;word-break:break-word;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px;font-size:12px;max-height:260px;overflow:auto;margin:4px 0}
+.answer h3{font-size:15px;margin:10px 0 4px}
+.answer p{margin:6px 0}.answer table{border-collapse:collapse;margin:8px 0;font-size:14px;display:block;overflow-x:auto}.answer th,.answer td{border:1px solid var(--line);padding:4px 8px;text-align:left}.answer ul,.answer ol{margin:4px 0 6px 20px;padding:0}
+.approval{background:var(--warn);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:10px}
+.approval .row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.error{color:var(--err)}
+.thinking{color:var(--muted);font-size:13px}
+.examples{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}
+.examples button{font-size:13px;padding:4px 10px;border-radius:999px}
+form{position:fixed;bottom:0;left:0;right:0;background:var(--panel);border-top:1px solid var(--line);padding:12px 16px}
+form .inner{max-width:860px;margin:0 auto;display:flex;gap:8px}
+textarea{flex:1;font:inherit;resize:none;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);color:var(--ink);min-height:44px;max-height:140px}
+.intro{color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Revenue Manager <small>· Grand Harbour Hotel</small></h1>
+  <button id="new" type="button">New conversation</button>
+</header>
+<main id="log">
+  <div class="intro" id="intro">
+    <p>Ask about the book: revenue on the books, pickup, segment mix, group business, cancellations, or how a month looked on a past date. Every tool call, skill and subagent the agent uses is shown above its answer.</p>
+    <div class="examples" id="examples"></div>
+  </div>
+</main>
+<form id="form">
+  <div class="inner">
+    <textarea id="input" rows="1" placeholder="Ask a revenue question…" maxlength="4000"></textarea>
+    <button class="primary" id="send" type="submit">Send</button>
+  </div>
+</form>
+<script>
+const EXAMPLES = ["What revenue is on the books by month?", "What's driving February?",
+  "Are we too dependent on OTA?", "How much group business do we have?",
+  "What changed in the last 7 days for future stays?", "Which room type has the highest ADR?"];
+const KIND_LABEL = {tool:"tool", skill:"skill", subagent:"subagent", plan:"plan", memory:"memory", file:"file"};
+const $ = (id) => document.getElementById(id);
+let threadId = load() || newThread();
+let busy = false;
+
+function load(){ try { return localStorage.getItem("rm-thread"); } catch { return null; } }
+function newThread(){
+  const id = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2)).replace(/[^A-Za-z0-9_-]/g, "");
+  try { localStorage.setItem("rm-thread", id); } catch {}
+  return id;
+}
+function esc(s){ return s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function inline(s){ return esc(s).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/`([^`]+)`/g, "<code>$1</code>"); }
+function markdown(md){
+  const out = []; let list = null; let table = null;
+  const close = () => {
+    if (list) { out.push(`</${list}>`); list = null; }
+    if (table) { out.push(`<table>${table.map((r, i) => `<tr>${r.map(c => i ? `<td>${inline(c)}</td>` : `<th>${inline(c)}</th>`).join("")}</tr>`).join("")}</table>`); table = null; }
+  };
+  for (const raw of md.split("\n")) {
+    const line = raw.trimEnd();
+    let m;
+    if (/^\s*\|.*\|\s*$/.test(line)) {
+      if (list) { out.push(`</${list}>`); list = null; }
+      if (/^\s*\|[\s:|-]+\|\s*$/.test(line)) continue;  // header separator row
+      (table = table || []).push(line.trim().slice(1, -1).split("|").map(c => c.trim()));
+    }
+    else if ((m = line.match(/^#{1,4}\s+(.*)/))) { close(); out.push(`<h3>${inline(m[1])}</h3>`); }
+    else if ((m = line.match(/^\s*[-*]\s+(.*)/))) { if (list !== "ul") { close(); out.push("<ul>"); list = "ul"; } out.push(`<li>${inline(m[1])}</li>`); }
+    else if ((m = line.match(/^\s*\d+[.)]\s+(.*)/))) { if (list !== "ol") { close(); out.push("<ol>"); list = "ol"; } out.push(`<li>${inline(m[1])}</li>`); }
+    else if (!line.trim()) { close(); }
+    else { close(); out.push(`<p>${inline(line)}</p>`); }
+  }
+  close(); return out.join("");
+}
+function scroll(){ window.scrollTo({top: document.body.scrollHeight}); }
+function setBusy(b){ busy = b; $("send").disabled = b; $("input").disabled = b; }
+
+function addUser(text){
+  $("intro")?.remove();
+  const d = document.createElement("div"); d.className = "msg user";
+  d.innerHTML = `<div class="bubble">${esc(text)}</div>`; $("log").appendChild(d);
+}
+function addAgent(){
+  const d = document.createElement("div"); d.className = "msg agent";
+  d.innerHTML = `<div class="bubble"><ul class="steps"></ul><div class="thinking">Working…</div><div class="answer"></div></div>`;
+  $("log").appendChild(d);
+  return {root: d, steps: d.querySelector(".steps"), answer: d.querySelector(".answer"), thinking: d.querySelector(".thinking"), text: "", calls: {}};
+}
+
+function describe(ev){
+  const a = ev.args || {};
+  if (ev.kind === "skill") return `loaded <strong>${esc(ev.label)}</strong>`;
+  if (ev.kind === "subagent") return `<strong>${esc(ev.label)}</strong>: ${esc(String(a.description || "").slice(0, 140))}`;
+  if (ev.kind === "plan") return `${(a.todos || []).map(t => esc(t.content || "")).join(" → ") || "updated plan"}`;
+  if (ev.kind === "tool") return `<strong>${esc(ev.name)}</strong>(${esc(Object.entries(a).map(([k, v]) => `${k}=${JSON.stringify(v)}`).join(", "))})`;
+  return esc(ev.label);
+}
+
+function onEvent(view, ev){
+  if (ev.type === "token") { view.text += ev.text; view.answer.innerHTML = markdown(view.text); }
+  else if (ev.type === "tool_call") {
+    if (view.calls[ev.id]) return;  // resuming after approval replays the paused call
+    const li = document.createElement("li");
+    li.className = `k-${ev.kind}` + (ev.subagent ? " sub" : "");
+    li.innerHTML = `<details><summary><span class="tag">${KIND_LABEL[ev.kind] || ev.kind}</span>${describe(ev)}<span class="state">running…</span></summary><pre>${esc(JSON.stringify(ev.args, null, 1))}</pre></details>`;
+    view.steps.appendChild(li); view.calls[ev.id] = li;
+    // a tool call after some text means that text was a preamble, not the answer
+    if (!ev.subagent && view.text) { view.text += "\n\n"; }
+  }
+  else if (ev.type === "tool_result") {
+    const li = view.calls[ev.id]; if (!li) return;
+    li.querySelector(".state").textContent = ev.status === "error" ? "error" : "done";
+    li.querySelector("details").insertAdjacentHTML("beforeend", `<pre>${esc(ev.preview)}${ev.truncated ? "\n…" : ""}</pre>`);
+  }
+  else if (ev.type === "interrupt") { showApproval(view, ev); }
+  else if (ev.type === "error") { view.answer.insertAdjacentHTML("beforeend", `<p class="error">Something went wrong: ${esc(ev.message)}</p>`); }
+  scroll();
+}
+
+function showApproval(view, ev){
+  const req = (ev.requests || [])[0] || {};
+  const box = document.createElement("div"); box.className = "approval";
+  box.innerHTML = `<strong>Approval needed:</strong> ${esc(req.name || "")}(${esc(JSON.stringify(req.args || {}))})<br><span>${esc(req.description || "")}</span>
+    <div class="row"><button class="primary" data-d="approve" type="button">Approve</button><button data-d="reject" type="button">Reject</button></div>`;
+  view.steps.after(box);  // sits under the steps, above the answer that follows approval
+  view.waiting = true;
+  box.querySelectorAll("button").forEach(b => b.onclick = async () => {
+    box.querySelectorAll("button").forEach(x => x.disabled = true);
+    box.insertAdjacentHTML("beforeend", `<div class="state">${b.dataset.d === "approve" ? "Approved" : "Rejected"}</div>`);
+    view.waiting = false;
+    await run("/api/resume", {thread_id: threadId, decision: b.dataset.d}, view);
+  });
+}
+
+async function run(url, body, view){
+  setBusy(true); view.thinking.style.display = "";
+  try {
+    const res = await fetch(url, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+    if (!res.ok) { const t = await res.text(); onEvent(view, {type: "error", message: `${res.status} ${t}`}); return; }
+    const reader = res.body.getReader(); const dec = new TextDecoder(); let buf = "";
+    while (true) {
+      const {value, done} = await reader.read(); if (done) break;
+      buf += dec.decode(value, {stream: true});
+      let i;
+      while ((i = buf.indexOf("\n\n")) >= 0) {
+        const chunk = buf.slice(0, i); buf = buf.slice(i + 2);
+        const line = chunk.split("\n").find(l => l.startsWith("data: "));
+        if (line) onEvent(view, JSON.parse(line.slice(6)));
+      }
+    }
+  } catch (e) { onEvent(view, {type: "error", message: String(e)}); }
+  finally {
+    view.thinking.style.display = "none";
+    setBusy(!!view.waiting);  // keep input locked while an approval is pending
+    if (!view.waiting) $("input").focus();
+  }
+}
+
+async function ask(text){
+  if (busy || !text.trim()) return;
+  addUser(text); const view = addAgent(); scroll();
+  await run("/api/chat", {thread_id: threadId, message: text}, view);
+}
+
+$("form").onsubmit = (e) => { e.preventDefault(); const t = $("input").value; $("input").value = ""; ask(t); };
+$("input").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("form").requestSubmit(); } });
+$("new").onclick = () => { threadId = newThread(); location.reload(); };
+for (const q of EXAMPLES) { const b = document.createElement("button"); b.type = "button"; b.textContent = q; b.onclick = () => ask(q); $("examples").appendChild(b); }
+</script>
+</body>
+</html>

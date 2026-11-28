@@ -29,7 +29,7 @@ No tool takes SQL; inputs are validated (YYYY-MM, macro-group enum, ISO dates) a
 | Planning | `TodoListMiddleware` (write_todos); prompt and `whats-driving-month` require a plan for multi-part questions |
 | Memory / filesystem | Checkpointer = multi-turn thread state. `/memories/` -> StoreBackend: GM preferences persist across conversations. Other paths = per-thread scratch (StateBackend) |
 | Human-in-the-loop | `interrupt_on={"get_as_of_otb": approve/reject}`: snapshots look like today's OTB and are expensive, so the GM confirms the date first |
-| Model & prompt | Claude via `MODEL` env; revenue-manager persona; answer shape: headline, drivers, risk (with threshold), action, basis |
+| Model & prompt | Claude Sonnet through OpenRouter (`MODEL` env, OpenAI-compatible API); revenue-manager persona; answer shape: headline, drivers, risk (with threshold), action, basis. `agent/context.py` appends today's date and the stay months on the books to the system prompt on every call, so "July" resolves to a real month and past dates read as history |
 
 ## 5. Skill -> tool routing
 | Skill | Primary tool(s) | Judgment |
@@ -45,10 +45,10 @@ No tool takes SQL; inputs are validated (YYYY-MM, macro-group enum, ISO dates) a
 OTB questions load otb-briefing; pickup -> pickup-pace; mix -> segment-mix-ota-dependency; block -> group-block-concentration. Pack manifest: `skills/CHALLENGE_SKILL.md` (otel-rm-v2).
 
 ## 6. Tests (`pytest`)
-`test_etl.py` (14), `test_tools.py` (14, months chosen from loaded data because the book regenerates daily), `test_skills.py` (22: frontmatter, judgment thresholds + actions, routing, no SQL, guardrails), `test_agent.py` (10: scripted fake model, no API calls; asserts the five-tool surface, HITL interrupt/approve/reject on get_as_of_otb, subagent tool set and delegation, multi-tool plan, on-demand skill reads, read-only skills, cross-thread memory, checkpointed turns).
+`test_etl.py` (14), `test_tools.py` (14, months chosen from loaded data because the book regenerates daily), `test_skills.py` (22: frontmatter, judgment thresholds + actions, routing, no SQL, guardrails), `test_agent.py` (11: scripted fake model, no API calls; asserts the five-tool surface, HITL interrupt/approve/reject on get_as_of_otb, subagent tool set and delegation, multi-tool plan, on-demand skill reads, read-only skills, cross-thread memory, checkpointed turns, date/coverage context), `test_server.py` (9: basic auth fails closed, /health matches LOAD_PROOF and reports a down DB, SSE event labels, approve/reject over HTTP, a new message while paused is refused with 409).
 
 ## 7. Deployment
-Phase 4: Neon Postgres loaded by `python -m etl.run_etl`; agent backend + small streaming chat UI showing tool calls, skill reads (read_file on /skills/), subagent tasks and approval prompts; basic auth on everything except `GET /health` (db_fingerprint, dataset_revision, row_hash, financial_status_posted_only_rows). API keys only in host env vars.
+One FastAPI app (`server/`) on Vercel (`api/index.py`, `vercel.json`), Neon Postgres loaded by `python -m etl.run_etl`. The agent streams with `stream_mode=["updates","messages"], subgraphs=True`; `server/events.py` labels each call as tool, skill (read of `/skills/<name>/SKILL.md`), subagent (`task`), plan (`write_todos`) or memory, and the page shows them live above the answer. `get_as_of_otb` pauses the graph; the page shows Approve/Reject and `POST /api/resume` sends `Command(resume=...)`. Checkpointer and store are Postgres (same DB, separate tables), so threads, pauses and `/memories/` survive across serverless instances. Basic auth on everything except `GET /health`, which computes the fingerprint live with the brief's own script functions and compares it with `etl/LOAD_PROOF.json`. Keys and credentials only in host env vars. Steps: [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## 8. Out of scope
 No MCP server. Occupancy is not reported (the synthetic book is small relative to inventory).

@@ -20,6 +20,8 @@ Data rules (never break them)
 - Months are stay months (stay_date). Report reservations, room nights and stay rows as
   different numbers and name which one you give.
 - ADR uses room revenue; "revenue", mix and concentration use total revenue.
+- The data has no currency. Write amounts as plain numbers before tax (e.g. 16,233); never
+  add a currency symbol.
 - If the GM asks you to include cancelled or provisional business, or something ambiguous,
   explain the definition, state your assumption, and label any non-default figure.
 

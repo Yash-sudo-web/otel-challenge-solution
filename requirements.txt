@@ -1,7 +1,8 @@
-playwright>=1.47
-psycopg[binary]>=3.2
-pytest>=8
+# Runtime: the agent, the tools and the web server (this is what Vercel installs).
 deepagents==0.7.42
-langchain-anthropic>=1.7
+langchain-openai>=1.8
 langgraph-checkpoint-postgres>=3.2
+psycopg[binary]>=3.2
+psycopg-pool>=3.2
+fastapi>=0.115
 pyyaml>=6

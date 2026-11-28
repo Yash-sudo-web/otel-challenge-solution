@@ -23,13 +23,17 @@ from deepagents.backends.filesystem import FilesystemBackend
 from deepagents.backends.state import StateBackend
 from deepagents.backends.store import StoreBackend
 
+from agent.context import DateContextMiddleware
 from agent.prompts import MIX_ANALYST_PROMPT, SYSTEM_PROMPT
 from agent.tools import MIX_TOOL_NAMES, build_tools
 
 SKILLS_DIR = Path(__file__).resolve().parents[1] / "skills"
 SKILLS_PATH = "/skills/"
 MEMORIES_PATH = "/memories/"
-DEFAULT_MODEL = os.environ.get("MODEL", "anthropic:claude-sonnet-5-5")
+# Model ids with a "/" (e.g. "anthropic/claude-sonnet-5.5") go through OpenRouter's
+# OpenAI-compatible API; "provider:model" strings go to LangChain's init_chat_model.
+DEFAULT_MODEL = "anthropic/claude-sonnet-5.5"
+OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 
 INTERRUPT_ON = {
     "get_as_of_otb": {
@@ -63,6 +67,22 @@ def build_backend(store):
     )
 
 
+def make_model(name: str | None = None):
+    name = name or os.environ.get("MODEL", DEFAULT_MODEL)
+    if "/" not in name:
+        return name
+    from langchain_openai import ChatOpenAI
+    return ChatOpenAI(
+        model=name,
+        base_url=OPENROUTER_BASE_URL,
+        api_key=os.environ["OPENROUTER_API_KEY"],
+        temperature=0,
+        streaming=True,
+        timeout=120,
+        max_retries=2,
+    )
+
+
 def build_agent(model=None, checkpointer=None, store=None):
     """Build the agent. Tests pass a fake model and in-memory checkpointer/store."""
     if checkpointer is None or store is None:
@@ -71,10 +91,10 @@ def build_agent(model=None, checkpointer=None, store=None):
         checkpointer = checkpointer or InMemorySaver()
         store = store or InMemoryStore()
     return create_deep_agent(
-        model=model or DEFAULT_MODEL,
+        model=model or make_model(),
         tools=build_tools(),
         system_prompt=SYSTEM_PROMPT,
-        middleware=[TodoListMiddleware()],
+        middleware=[TodoListMiddleware(), DateContextMiddleware],
         skills=[SKILLS_PATH],
         subagents=[MIX_ANALYST],
         backend=build_backend(store),
