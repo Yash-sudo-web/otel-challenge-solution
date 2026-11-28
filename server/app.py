@@ -26,7 +26,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response, StreamingRes
 from langgraph.types import Command
 from pydantic import BaseModel, Field
 
-from agent.graph import build_agent
+from agent.graph import build_agent, make_model
 from server.events import sse, translate
 from server.health import health
 from server.persistence import checkpointer_and_store
@@ -64,19 +64,24 @@ async def basic_auth(request: Request, call_next):
 
 # ---------- agent ----------
 
-@lru_cache(maxsize=1)
-def get_agent():
+# TEMPORARY model picker for cheap testing (remove before submission): the page sends
+# "haiku" or "sonnet"; anything else falls back to the MODEL env var.
+MODEL_CHOICES = {"haiku": "anthropic/claude-haiku-5.5", "sonnet": "anthropic/claude-sonnet-5.5"}
+
+
+@lru_cache(maxsize=4)
+def get_agent(model_key: str | None = None):
     saver, store = checkpointer_and_store()
-    return build_agent(checkpointer=saver, store=store)
+    return build_agent(model=make_model(MODEL_CHOICES.get(model_key)), checkpointer=saver, store=store)
 
 
 def _config(thread_id: str) -> dict:
     return {"configurable": {"thread_id": thread_id}, "recursion_limit": RECURSION_LIMIT}
 
 
-def _run(graph_input, thread_id: str):
+def _run(graph_input, thread_id: str, model_key: str | None = None):
     """Sync generator of SSE strings; Starlette runs it in a worker thread."""
-    agent = get_agent()
+    agent = get_agent(model_key)
     try:
         stream = agent.stream(graph_input, _config(thread_id),
                               stream_mode=["updates", "messages"], subgraphs=True)
@@ -100,19 +105,21 @@ def _stream(gen) -> StreamingResponse:
 class ChatIn(BaseModel):
     thread_id: str = Field(min_length=8, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
     message: str = Field(min_length=1, max_length=MAX_MESSAGE_CHARS)
+    model: str | None = Field(default=None, pattern=r"^(haiku|sonnet)$")
 
 
 class ResumeIn(BaseModel):
     thread_id: str = Field(min_length=8, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
     decision: str = Field(pattern=r"^(approve|reject)$")
     message: str | None = Field(default=None, max_length=500)
+    model: str | None = Field(default=None, pattern=r"^(haiku|sonnet)$")
 
 
 @app.post("/api/chat")
 def chat(body: ChatIn):
     if _pending_interrupt(body.thread_id):
         return JSONResponse({"error": "waiting for approve/reject on the last step"}, status_code=409)
-    return _stream(_run({"messages": [{"role": "user", "content": body.message}]}, body.thread_id))
+    return _stream(_run({"messages": [{"role": "user", "content": body.message}]}, body.thread_id, body.model))
 
 
 @app.post("/api/resume")
@@ -122,7 +129,7 @@ def resume(body: ResumeIn):
     decision = {"type": body.decision}
     if body.decision == "reject":
         decision["message"] = body.message or "The GM declined this step."
-    return _stream(_run(Command(resume={"decisions": [decision]}), body.thread_id))
+    return _stream(_run(Command(resume={"decisions": [decision]}), body.thread_id, body.model))
 
 
 # ---------- pages ----------

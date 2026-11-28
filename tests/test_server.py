@@ -33,7 +33,7 @@ def client(monkeypatch):
 def use_script(monkeypatch, script):
     agent = graph.build_agent(model=ScriptedModel(script=script, seen=[]),
                               checkpointer=InMemorySaver(), store=InMemoryStore())
-    monkeypatch.setattr(server_app, "get_agent", lambda: agent)
+    monkeypatch.setattr(server_app, "get_agent", lambda model_key=None: agent)
 
 
 def events(response) -> list[dict]:
@@ -130,3 +130,11 @@ def test_classify_labels_skills_subagents_plan_memory():
     assert classify("write_todos", {"todos": []}) == ("plan", "plan")
     assert classify("write_file", {"file_path": "/memories/gm_preferences.md"})[0] == "memory"
     assert classify("get_segment_mix", {}) == ("tool", "get_segment_mix")
+
+
+def test_model_picker_accepts_only_known_models(client, monkeypatch):
+    use_script(monkeypatch, [AIMessage("ok")])
+    ok = client.post("/api/chat", auth=AUTH, json={"thread_id": "model-test-1", "message": "hi", "model": "haiku"})
+    assert ok.status_code == 200
+    bad = client.post("/api/chat", auth=AUTH, json={"thread_id": "model-test-2", "message": "hi", "model": "gpt-9"})
+    assert bad.status_code == 422

@@ -14,6 +14,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-app
 header{position:sticky;top:0;background:var(--panel);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;gap:12px;align-items:center;z-index:2}
 header h1{font-size:16px;margin:0;flex:1}
 header small{color:var(--muted);font-weight:400}
+select{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:6px 8px}
 button{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:6px 12px;cursor:pointer}
 button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
 button:disabled{opacity:.5;cursor:default}
@@ -53,6 +54,7 @@ textarea{flex:1;font:inherit;resize:none;border:1px solid var(--line);border-rad
 <body>
 <header>
   <h1>Revenue Manager <small>· Grand Harbour Hotel</small></h1>
+  <select id="model" title="Model (temporary, for testing)"><option value="sonnet">Sonnet</option><option value="haiku">Haiku (cheap)</option></select>
   <button id="new" type="button">New conversation</button>
 </header>
 <main id="log">
@@ -163,7 +165,7 @@ function showApproval(view, ev){
     box.querySelectorAll("button").forEach(x => x.disabled = true);
     box.insertAdjacentHTML("beforeend", `<div class="state">${b.dataset.d === "approve" ? "Approved" : "Rejected"}</div>`);
     view.waiting = false;
-    await run("/api/resume", {thread_id: threadId, decision: b.dataset.d}, view);
+    await run("/api/resume", {thread_id: threadId, decision: b.dataset.d, model: $("model").value}, view);
   });
 }
 
@@ -194,11 +196,13 @@ async function run(url, body, view){
 async function ask(text){
   if (busy || !text.trim()) return;
   addUser(text); const view = addAgent(); scroll();
-  await run("/api/chat", {thread_id: threadId, message: text}, view);
+  await run("/api/chat", {thread_id: threadId, message: text, model: $("model").value}, view);
 }
 
 $("form").onsubmit = (e) => { e.preventDefault(); const t = $("input").value; $("input").value = ""; ask(t); };
 $("input").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("form").requestSubmit(); } });
+try { $("model").value = localStorage.getItem("rm-model") || "sonnet"; } catch {}
+$("model").onchange = () => { try { localStorage.setItem("rm-model", $("model").value); } catch {} };
 $("new").onclick = () => { threadId = newThread(); location.reload(); };
 for (const q of EXAMPLES) { const b = document.createElement("button"); b.type = "button"; b.textContent = q; b.onclick = () => ask(q); $("examples").appendChild(b); }
 </script>
