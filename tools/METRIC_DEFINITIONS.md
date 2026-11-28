@@ -12,7 +12,9 @@ breakfast: used for "revenue", segment shares and concentration.
 
 **Default OTB.** Posted and not cancelled (`vw_stay_night_base`): exclude
 `reservation_status = 'Cancelled'` and `financial_status = 'Provisional'` unless the question
-asks for them. Months are stay months on `stay_date` (half-open `[1st, 1st of next month)`),
+asks for them. `get_otb_summary` opts in one at a time: `exclude_cancelled=False` adds
+cancelled rows, `include_provisional=True` adds Provisional (tentative, unposted) rows; the
+result's `universe` names what is in. Months are stay months on `stay_date` (half-open `[1st, 1st of next month)`),
 never `property_date` or `create_datetime`. The book is anchored to the scrape date
 (`anchor_date` in `etl/SCRAPE_MANIFEST.json`); "future" means `stay_date >= anchor_date`.
 

@@ -124,6 +124,21 @@ def test_provisional_excluded_by_default(cur):
     assert PROOF["aggregates"]["provisional_row_count"] > 0
 
 
+# Provisional can be opted in, one flag at a time
+def test_include_provisional_adds_only_provisional_rows(cur):
+    month = pick_month(cur, "is_provisional and not is_cancelled")
+    cur.execute("""select count(*) filter (where not is_cancelled) as live,
+                          count(*) as everything
+                   from vw_stay_night_all where to_char(stay_date, 'YYYY-MM') = %s""", (month,))
+    n = cur.fetchone()
+    default = get_otb_summary(month)
+    with_prov = get_otb_summary(month, include_provisional=True)
+    assert with_prov["row_count"] == n["live"] > default["row_count"]
+    assert "Provisional" in with_prov["universe"] and "Provisional" not in default["universe"]
+    both = get_otb_summary(month, exclude_cancelled=False, include_provisional=True)
+    assert both["row_count"] == n["everything"]
+
+
 # Scenario 9: as-of snapshot differs from current OTB, and converges to it
 def test_as_of_respects_create_and_cancel_times(cur):
     cur.execute("""select to_char(stay_date, 'YYYY-MM') as m, min(cancellation_datetime) as c

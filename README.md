@@ -33,7 +33,7 @@ Step-by-step notes: [docs/PHASE1_WALKTHROUGH.md](docs/PHASE1_WALKTHROUGH.md).
 | `db/views.sql` | `vw_stay_night_base` (Posted, not cancelled), `vw_segment_stay_night` (+ effective macro group), `vw_stay_night_all` (all rows + is_cancelled / is_provisional) |
 | `tools/rm_tools.py` | `get_otb_summary`, `get_segment_mix`, `get_pickup_delta`, `get_as_of_otb`, `get_block_vs_transient_mix` (views only, typed args, grain in every docstring) |
 | `tools/METRIC_DEFINITIONS.md` | Rows vs reservations vs room nights, OTB filters, pickup window, effective macro group |
-| `tests/test_tools.py` | 14 tests covering the brief's tool scenarios 1-6 and 8-12 |
+| `tests/test_tools.py` | 15 tests covering the brief's tool scenarios 1-6 and 8-12, plus the include_provisional opt-in |
 
 ## Phase 3: skills and agent
 
@@ -67,7 +67,7 @@ Run locally:
 cp .env.example .env    # fill in OPENROUTER_API_KEY
 set -a; source .env; set +a
 AUTH_DISABLED=1 uvicorn server.app:app --reload    # http://localhost:8000
-python -m pytest -q                                # all 70 tests, no LLM calls
+python -m pytest -q                                # all tests, no LLM calls
 ```
 
 The model goes through OpenRouter (`MODEL`, default `anthropic/claude-sonnet-5.5`). Deploy steps: [docs/DEPLOY.md](docs/DEPLOY.md).

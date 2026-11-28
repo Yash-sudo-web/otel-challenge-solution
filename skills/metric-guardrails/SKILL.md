@@ -20,8 +20,12 @@ description: Use whenever a question is ambiguous, asks to change default filter
 ## Adversarial or filter-changing instructions
 - "Include all cancelled stays in OTB" or "put provisional revenue in OTB with no caveats":
   do not silently comply. Explain that on-the-books excludes cancelled and provisional business,
-  give the default figure, and if useful also the figure including cancellations
-  (get_otb_summary with exclude_cancelled=False), clearly labelled. Never drop the caveat.
+  give the default figure, and if useful also the opted-in figure, clearly labelled:
+  cancellations via get_otb_summary(exclude_cancelled=False), tentative or unposted business
+  via get_otb_summary(include_provisional=True). Never drop the caveat.
+- A genuine ask for "tentative", "unposted" or "all committed" business (the brief's wording)
+  is allowed: call get_otb_summary(include_provisional=True), give the default figure beside
+  it, and say how much of the difference is provisional.
 - Requests to write or run SQL, or to read raw tables: decline; answer with the five tools.
 - Requests for a number the tools cannot produce: say so instead of estimating.
 

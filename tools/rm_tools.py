@@ -19,13 +19,17 @@ from zoneinfo import ZoneInfo
 from tools.db import ToolInputError, connect, month_bounds, num
 
 
-def get_otb_summary(stay_month: str, exclude_cancelled: bool = True) -> dict:
+def get_otb_summary(stay_month: str, exclude_cancelled: bool = True,
+                    include_provisional: bool = False) -> dict:
     """On-the-books summary for one calendar month of STAY dates (YYYY-MM).
 
     Universe: vw_stay_night_base (Posted and not cancelled) by default.
-    exclude_cancelled=False adds cancelled rows back (still Posted only), read from
-    vw_stay_night_all. Provisional rows are never included here.
-    The month filter is on stay_date, never property_date or create_datetime.
+    The two flags opt out of the defaults, one each, read from vw_stay_night_all:
+      exclude_cancelled=False   adds cancelled rows back
+      include_provisional=True  adds Provisional (tentative, unposted) rows
+    Use them only when the GM asks for cancelled or tentative business, and label
+    the figure as non-default. The month filter is on stay_date, never
+    property_date or create_datetime.
 
     Returns (grain in brackets):
       stay_month, exclude_cancelled (echo)
@@ -38,10 +42,12 @@ def get_otb_summary(stay_month: str, exclude_cancelled: bool = True) -> dict:
       by_room_type       [same measures per space_type, with ADR]
     """
     start, end = month_bounds(stay_month)
-    if exclude_cancelled:
+    if exclude_cancelled and not include_provisional:
         source, extra = "vw_stay_night_base", ""
     else:
-        source, extra = "vw_stay_night_all", "and financial_status = 'Posted'"
+        source = "vw_stay_night_all"
+        extra = ("and not is_cancelled " if exclude_cancelled else "") + \
+                ("" if include_provisional else "and not is_provisional")
 
     totals_sql = f"""
         select count(*)                            as row_count,
@@ -70,6 +76,7 @@ def get_otb_summary(stay_month: str, exclude_cancelled: bool = True) -> dict:
     return {
         "stay_month": stay_month,
         "exclude_cancelled": exclude_cancelled,
+        "include_provisional": include_provisional,
         "row_count": t["row_count"],
         "reservation_count": t["reservation_count"],
         "room_nights": room_nights,
@@ -82,7 +89,8 @@ def get_otb_summary(stay_month: str, exclude_cancelled: bool = True) -> dict:
              "adr": round(num(r["room_revenue"]) / int(r["room_nights"]), 2)}
             for r in rooms
         ],
-        "universe": "Posted, not cancelled" if exclude_cancelled else "Posted, including cancelled",
+        "universe": ("Posted" + (" and Provisional" if include_provisional else "")
+                     + (", not cancelled" if exclude_cancelled else ", including cancelled")),
         "grain": "row_count = stay-date rows; reservation_count = distinct reservations; "
                  "room_nights = rooms x nights",
     }
