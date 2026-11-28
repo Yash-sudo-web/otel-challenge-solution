@@ -143,7 +143,8 @@ function onEvent(view, ev){
   }
   else if (ev.type === "tool_result") {
     const li = view.calls[ev.id]; if (!li) return;
-    li.querySelector(".state").textContent = ev.status === "error" ? "error" : "done";
+    const firstMemoryRead = li.classList.contains("k-memory") && /not found/i.test(ev.preview);
+    li.querySelector(".state").textContent = firstMemoryRead ? "nothing saved yet" : ev.status === "error" ? "error" : "done";
     li.querySelector("details").insertAdjacentHTML("beforeend", `<pre>${esc(ev.preview)}${ev.truncated ? "\n…" : ""}</pre>`);
   }
   else if (ev.type === "interrupt") { showApproval(view, ev); }
