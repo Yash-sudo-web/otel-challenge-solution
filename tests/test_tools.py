@@ -8,7 +8,9 @@ Runs against DATABASE_URL after `python -m etl.run_etl`; skipped if unreachable.
 
 from __future__ import annotations
 
+import ast
 import inspect
+import textwrap
 import json
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -159,8 +161,11 @@ def test_as_of_respects_create_and_cancel_times(cur):
 def test_property_date_mismatch_matches_proof(cur):
     cur.execute("select count(*) as n from vw_stay_night_all where property_date <> stay_date")
     assert cur.fetchone()["n"] == PROOF["aggregates"]["property_date_mismatch_count"]
-    src = inspect.getsource(rm_tools)
-    assert "property_date" not in src.split("def get_otb_summary")[1].split('"""')[2]
+    # The month filter must be on stay_date: no property_date anywhere in the tool's code
+    # (the docstring may mention it, so it is dropped before the check).
+    fn = ast.parse(textwrap.dedent(inspect.getsource(rm_tools.get_otb_summary))).body[0]
+    fn.body = [n for n in fn.body if not (isinstance(n, ast.Expr) and isinstance(n.value, ast.Constant))]
+    assert "property_date" not in ast.unparse(fn)
 
 
 # Scenario 11: block vs transient
