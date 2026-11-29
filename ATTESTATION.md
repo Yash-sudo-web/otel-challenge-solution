@@ -55,7 +55,7 @@ When can `property_date` differ from `stay_date`, and which field drives monthly
 
 How does `as_of_utc` change which cancelled rows are included in `get_as_of_otb`?
 
-> Your answer: cancelled rows which haven't existed yet or are cancelled in a future date are included
+> Your answer: cancelled rows are included only if they got cancelled after as_of_utc, since they were still on the books at that time. rows cancelled at or before as_of_utc, or created after it, are excluded
 
 ### 8. Block vs transient
 
