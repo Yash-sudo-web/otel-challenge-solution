@@ -31,7 +31,7 @@ Name the two revenue columns and when to use each.
 
 Give one example question where counting rows would be wrong.
 
-> Your answer: "How many bookings do we have in March?" Counting rows counts nights, not bookings. March has 70 rows but only 32 reservations
+> Your answer: "How many bookings do we have in March?" Counting rows counts nights, not bookings. March has 80 rows but only 38 reservations
 
 ### 4. Schema fields
 
@@ -100,4 +100,4 @@ Name one revenue-manager question that should load a **skill** but call **`get_s
 Describe pagination strategy + idempotency approach + **anchor date** you will
 scrape against (must match `/verify` on load day).
 
-> Your answer: a Playwright scrape at 100 per page, clicking Next until N = M, then every detail page. The load truncates and reloads in one transaction and appends a load_manifest row. Anchor date 2026-11-29, reconciled against /verify the same day.
+> Your answer: a Playwright scrape at 100 per page, clicking Next until N = M, then every detail page. The load truncates and reloads in one transaction and appends a load_manifest row. Anchor date 2026-12-01, reconciled against /verify the same day.
